@@ -37,7 +37,7 @@ def click():
 def find_zone(bgr):
     """노란 테두리 + 초록 중앙 구간을 찾아 (초록 왼쪽 x, 초록 오른쪽 x, 중심 y) 반환"""
     hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
-    yel = cv2.inRange(hsv, (18, 120, 200), (32, 255, 255))
+    yel = cv2.inRange(hsv, (15, 50, 215), (35, 255, 255))
     grn = cv2.inRange(hsv, (45, 110, 205), (70, 200, 255))
     yel = cv2.morphologyEx(yel, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
     grn = cv2.morphologyEx(grn, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
@@ -47,12 +47,14 @@ def find_zone(bgr):
     for x, y, w, h, _a in stats[1:]:
         if w < 40 or h < 15 or not 1.3 < w / h < 8:
             continue
-        if (yel[y:y + h, x:x + w] > 0).sum() < 0.1 * w * h:
+        fill = (yel[y:y + h, x:x + w] > 0).sum() / (w * h)
+        if fill < 0.1:
             continue
         cols = np.flatnonzero((grn[y:y + h, x:x + w] > 0).sum(0) > h * 0.3)
-        if len(cols) < w * 0.15:
-            continue
-        return x + int(cols[0]), x + int(cols[-1]), y + h // 2
+        if len(cols) >= w * 0.15:  # 초록 구간
+            return x + int(cols[0]), x + int(cols[-1]), y + h // 2
+        if fill > 0.6:  # 금색 구간: 가운데 부분을 목표로
+            return int(x + w * 0.275), int(x + w * 0.725), y + h // 2
     return None
 
 
